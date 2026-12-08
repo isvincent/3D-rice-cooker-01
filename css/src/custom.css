@@ -1,0 +1,178 @@
+/* 自訂樣式原始碼（已與 Tailwind 編譯合併至 ../style.css） */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Noto Sans TC', 'Inter', sans-serif;
+  background-color: #0f172a;
+  color: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+  z-index: 1;
+}
+/* Glassmorphism panels */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.glass-btn {
+  background: rgba(30, 41, 59, 0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  transition: all 0.2s ease;
+}
+.glass-btn:hover {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: rgba(56, 189, 248, 0.6);
+  transform: translateY(-1px);
+}
+.glass-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 99px; }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.6); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+
+/* Custom Range Slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(51, 65, 85, 0.8);
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #38bdf8;
+  cursor: pointer;
+  border: 2px solid #f8fafc;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+}
+
+/* 3D Floating Labels */
+#labels-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.label-3d {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  color: #e0f2fe;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+.label-3d:hover {
+  background: rgba(2, 132, 199, 0.95);
+  transform: translate(-50%, -50%) scale(1.08);
+  z-index: 10;
+}
+.char-label {
+  border-color: rgba(250, 204, 21, 0.7);
+  color: #fef08a;
+}
+.char-label:hover {
+  background: rgba(202, 138, 4, 0.95);
+}
+
+/* LED Glow */
+.led-red-on {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444, 0 0 20px #dc2626;
+}
+.led-orange-on {
+  background: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b, 0 0 20px #d97706;
+}
+.led-off {
+  background: #334155;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
+}
+
+/* Toast Notification */
+#toast-box {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+/* =====================================================================
+   RWD 與行動裝置最佳化
+   ===================================================================== */
+@supports (height: 100dvh) {
+  html, body, #canvas-container { height: 100dvh; }
+}
+#canvas-container { width: 100%; }
+/* 瀏海／圓角螢幕安全區 */
+header { top: calc(0.5rem + env(safe-area-inset-top)) !important;
+         left: calc(0.5rem + env(safe-area-inset-left)) !important;
+         right: calc(0.5rem + env(safe-area-inset-right)) !important; }
+#hud-telemetry { bottom: calc(0.75rem + env(safe-area-inset-bottom)); left: calc(0.75rem + env(safe-area-inset-left)); }
+#teaching-drawer { bottom: calc(0.75rem + env(safe-area-inset-bottom)); right: calc(0.5rem + env(safe-area-inset-right)); }
+/* 教學內容允許選取複製 */
+#teaching-drawer, #info-popup { -webkit-user-select: text; user-select: text; }
+button:focus-visible, input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
+/* 觸控裝置：放大點擊區 */
+@media (pointer: coarse) {
+  .glass-btn { min-height: 38px; }
+  .color-dot { width: 1.5rem; height: 1.5rem; }
+  .tab-btn { min-height: 44px; }
+  input[type="range"] { height: 10px; }
+  input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; }
+}
+
+/* 手機直式：教學面板改為底部抽屜，開啟時隱藏儀表列避免重疊 */
+@media (max-width: 639px) {
+  #teaching-drawer {
+    top: auto;
+    left: calc(0.5rem + env(safe-area-inset-left));
+    width: auto;
+    height: min(62vh, 560px);
+  }
+  @supports (height: 1dvh) { #teaching-drawer { height: min(62dvh, 560px); } }
+  body:has(#teaching-drawer:not(.translate-x-\[110\%\])) #hud-telemetry,
+  body:has(#teaching-drawer:not(.translate-x-\[110\%\])) #info-popup { display: none !important; }
+  #toast-box { top: 6.5rem; max-width: calc(100vw - 24px); text-align: center; }
+}
+
+/* 手機橫式（矮螢幕）：縮小儀表列、面板貼齊頂部 */
+@media (max-height: 520px) and (orientation: landscape) {
+  #teaching-drawer { top: 6.75rem; width: 20rem; }
+  #hud-telemetry { transform: scale(0.82); transform-origin: bottom left; }
+  #info-popup { bottom: 0.5rem; max-width: 22rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

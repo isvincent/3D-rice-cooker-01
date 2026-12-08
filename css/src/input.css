@@ -1,0 +1,5 @@
+/* Tailwind 編譯入口：npx tailwindcss@3 -i css/src/input.css -o css/style.css --content "./index.html,./js/app.js" --minify */
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+@import "./custom.css";

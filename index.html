@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>經典電鍋立體拆解與原理互動實驗室</title>
+<meta name="description" content="以 Three.js 打造的 3D 電鍋教學實驗室：立體拆解十大零件、X 光透視、雙金屬片溫控原理模擬、即時溫度曲線、互動角色導覽與隨堂測驗。">
+<meta name="theme-color" content="#0f172a">
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="電鍋實驗室">
+<!-- 社群分享 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="經典電鍋立體拆解與原理互動實驗室">
+<meta property="og:description" content="以 Three.js 打造的 3D 電鍋教學實驗室：立體拆解十大零件、X 光透視、雙金屬片溫控原理模擬、即時溫度曲線、互動角色導覽與隨堂測驗。">
+<meta property="og:image" content="icons/icon-512.png">
+<!-- 效能：預先連線外部資源 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 已預先編譯的 Tailwind CSS + 自訂樣式（取代執行期的 Tailwind CDN） -->
+<link rel="stylesheet" href="css/style.css">
+<!-- 函式庫：Three.js r128、OrbitControls、GSAP 3、Tone.js（defer 不阻塞畫面） -->
+<script defer crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script defer crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script defer crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/pwa.js"></script>
+</head>
+<body>
+<noscript><p style="padding:2rem;text-align:center">本實驗室需要啟用 JavaScript 與 WebGL 才能執行。</p></noscript>
+<!-- 3D WebGL Canvas Container -->
+<main id="canvas-container" aria-label="3D 電鍋互動場景"></main>
+
+<!-- 3D Projected Labels Layer -->
+<div id="labels-layer"></div>
+
+<!-- Top Header & Quick Action Bar -->
+<header class="fixed top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+  <!-- Title Badge -->
+  <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
+    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-lg text-lg">🍚</div>
+    <div>
+      <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight">經典電鍋立體拆解實驗室</h1>
+      <p class="text-[10px] sm:text-xs text-sky-300 leading-tight">3D 結構解剖・雙金屬片原理・互動教學</p>
+    </div>
+  </div>
+
+  <!-- Quick Controls -->
+  <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+    <button aria-label="回到全景視角" id="btn-reset-view" class="glass-btn rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 text-sky-200" title="回到全景視角">
+      <span>🏠</span><span class="hidden sm:inline">回到全景</span>
+    </button>
+    <div class="hidden md:flex items-center gap-1 glass-panel rounded-xl p-1">
+      <button data-cam="overview" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs hover:bg-slate-700/80 text-slate-200">全景</button>
+      <button data-cam="top" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs hover:bg-slate-700/80 text-slate-200">結構俯視</button>
+      <button data-cam="bimetal" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs hover:bg-slate-700/80 text-slate-200">底部溫控</button>
+      <button data-cam="monitors" class="cam-preset-btn px-2.5 py-1 rounded-lg text-xs hover:bg-slate-700/80 text-slate-200">儀表板</button>
+    </div>
+    <button aria-label="切換外殼透視 X-Ray" id="btn-xray" class="glass-btn rounded-xl px-2.5 py-2 text-xs font-semibold flex items-center gap-1" title="切換外殼透視 X-Ray">
+      <span>🔍</span><span class="hidden sm:inline">透視</span>
+    </button>
+    <button aria-label="開關 3D 標註標籤" id="btn-labels" class="glass-btn active rounded-xl px-2.5 py-2 text-xs font-semibold" title="開關 3D 標註標籤">🏷️</button>
+    <button aria-label="開關 Tone.js 音效" id="btn-sound" class="glass-btn active rounded-xl px-2.5 py-2 text-xs font-semibold" title="開關 Tone.js 音效">🔊</button>
+    <button aria-label="開關繁體中文語音導覽" id="btn-voice" class="glass-btn rounded-xl px-2.5 py-2 text-xs font-semibold" title="開關繁體中文語音導覽">🗣️</button>
+    <button aria-label="自動旋轉展示" id="btn-autorotate" class="glass-btn rounded-xl px-2.5 py-2 text-xs font-semibold" title="自動旋轉展示">🔄</button>
+    <!-- Color Picker -->
+    <div class="glass-panel rounded-xl px-2 py-1.5 flex items-center gap-1.5" title="經典電鍋配色切換">
+      <button aria-label="經典大紅" data-color="red" class="color-dot w-4 h-4 rounded-full bg-red-600 ring-2 ring-white cursor-pointer" title="經典大紅"></button>
+      <button aria-label="大同綠" data-color="green" class="color-dot w-4 h-4 rounded-full bg-emerald-700 cursor-pointer" title="大同綠"></button>
+      <button aria-label="不鏽鋼銀" data-color="silver" class="color-dot w-4 h-4 rounded-full bg-slate-300 cursor-pointer" title="不鏽鋼銀"></button>
+    </div>
+    <!-- Toggle Panel Button -->
+    <button id="btn-toggle-drawer" aria-controls="teaching-drawer" class="glass-btn active rounded-xl px-3 py-2 text-xs font-bold text-sky-300 flex items-center gap-1">
+      <span>📚</span><span>教學面板</span>
+    </button>
+  </div>
+</header>
+
+<!-- Floating HUD Telemetry Bar (Bottom Left) -->
+<div id="hud-telemetry" class="fixed bottom-3 left-3 z-20 glass-panel rounded-2xl p-3 w-[calc(100vw-24px)] sm:w-80 pointer-events-auto">
+  <div class="flex items-center justify-between mb-2">
+    <div class="flex items-center gap-2">
+      <span id="hud-stage-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-200">階段 1：待機準備</span>
+    </div>
+    <div class="flex items-center gap-2.5 text-[11px]">
+      <span class="flex items-center gap-1"><span id="hud-led-cook" class="w-2.5 h-2.5 rounded-full led-off inline-block"></span>煮飯</span>
+      <span class="flex items-center gap-1"><span id="hud-led-warm" class="w-2.5 h-2.5 rounded-full led-off inline-block"></span>保溫</span>
+    </div>
+  </div>
+  <div class="grid grid-cols-4 gap-1.5 text-center mb-2">
+    <div class="bg-slate-800/70 rounded-xl p-1.5">
+      <div class="text-[10px] text-slate-400">外鍋溫度</div>
+      <div id="hud-outer-temp" class="text-sm font-bold text-rose-400">25°C</div>
+    </div>
+    <div class="bg-slate-800/70 rounded-xl p-1.5">
+      <div class="text-[10px] text-slate-400">內鍋溫度</div>
+      <div id="hud-inner-temp" class="text-sm font-bold text-amber-400">25°C</div>
+    </div>
+    <div class="bg-slate-800/70 rounded-xl p-1.5">
+      <div class="text-[10px] text-slate-400">外鍋水量</div>
+      <div id="hud-water" class="text-sm font-bold text-sky-400">180mL</div>
+    </div>
+    <div class="bg-slate-800/70 rounded-xl p-1.5">
+      <div class="text-[10px] text-slate-400">即時功率</div>
+      <div id="hud-power" class="text-sm font-bold text-emerald-400">0W</div>
+    </div>
+  </div>
+  <!-- Progress bar -->
+  <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+    <div id="hud-progress" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500 transition-all duration-200" style="width: 0%"></div>
+  </div>
+</div>
+
+<!-- Character / Part Info Popup Card (Bottom Center / Floating) -->
+<div id="info-popup" class="fixed bottom-36 sm:bottom-3 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl p-4 w-[92vw] max-w-md hidden pointer-events-auto border-sky-400/40">
+  <div class="flex items-start justify-between gap-2 mb-1.5">
+    <div class="flex items-center gap-2">
+      <span id="popup-icon" class="text-2xl">🔧</span>
+      <div>
+        <h3 id="popup-title" class="text-sm font-bold text-white">零件名稱</h3>
+        <p id="popup-subtitle" class="text-[11px] text-sky-300">材質與規格</p>
+      </div>
+    </div>
+    <button id="btn-close-popup" aria-label="關閉" class="text-slate-400 hover:text-white px-1.5 py-0.5 rounded-lg hover:bg-slate-700/70 text-sm">✕</button>
+  </div>
+  <p id="popup-desc" class="text-xs text-slate-200 leading-relaxed mb-3"></p>
+  <div id="popup-actions" class="flex flex-wrap gap-2"></div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-4 py-1.5 text-xs font-semibold text-sky-200 opacity-0 pointer-events-none translate-y-[-10px]">
+  提示訊息
+</div>
+
+<!-- Main Right Collapsible Teaching Drawer -->
+<aside id="teaching-drawer" class="fixed top-16 right-2 bottom-3 z-20 w-[calc(100vw-16px)] sm:w-96 glass-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 pointer-events-auto">
+  <!-- Tabs Header -->
+  <div class="grid grid-cols-5 border-b border-slate-700/70 bg-slate-900/50 text-[11px] font-semibold">
+    <button data-tab="structure" class="tab-btn py-2.5 text-center border-b-2 border-sky-400 text-sky-300 bg-sky-500/10">結構分解</button>
+    <button data-tab="principle" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">動作原理</button>
+    <button data-tab="manual" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">使用說明</button>
+    <button data-tab="characters" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">互動人物</button>
+    <button data-tab="quiz" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">隨堂測驗</button>
+  </div>
+
+  <!-- Tab Contents -->
+  <div class="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+
+    <!-- TAB 1: 結構分解 -->
+    <div id="tab-structure" class="tab-content space-y-3">
+      <div class="bg-slate-800/60 rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-100">立體拆解程度</span>
+          <span id="explode-val" class="text-sky-400 font-bold">0%</span>
+        </div>
+        <input id="explode-slider" type="range" min="0" max="100" value="0" class="w-full" />
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-explode-full" class="glass-btn rounded-xl py-1.5 font-semibold text-sky-200">💥 一鍵全面展開</button>
+          <button id="btn-explode-reset" class="glass-btn rounded-xl py-1.5 font-semibold text-slate-200">📦 完整組裝收合</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-slate-300 px-1">
+        <span class="font-bold">10 大核心零件清單（點擊飛鏡特寫）</span>
+      </div>
+      <div id="parts-list" class="space-y-1.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+
+    <!-- TAB 2: 動作原理 -->
+    <div id="tab-principle" class="tab-content hidden space-y-3">
+      <!-- Interactive Cooking Controls -->
+      <div class="bg-slate-800/60 rounded-xl p-3 space-y-2.5">
+        <div class="font-bold text-slate-100 flex items-center justify-between">
+          <span>🔥 烹煮動作模擬器</span>
+          <span id="sim-speed-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">速度 1x</span>
+        </div>
+        <!-- Water amount -->
+        <div>
+          <div class="text-[11px] text-slate-400 mb-1">1. 加入外鍋水（決定沸騰蒸煮時間）：</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-cups="0.5" class="water-cup-btn glass-btn rounded-lg py-1 text-[11px]">0.5 杯</button>
+            <button data-cups="1.0" class="water-cup-btn glass-btn active rounded-lg py-1 text-[11px]">1.0 杯</button>
+            <button data-cups="1.5" class="water-cup-btn glass-btn rounded-lg py-1 text-[11px]">1.5 杯</button>
+            <button data-cups="2.0" class="water-cup-btn glass-btn rounded-lg py-1 text-[11px]">2.0 杯</button>
+          </div>
+        </div>
+        <!-- Main Action Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btn-press-switch" class="bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-bold rounded-xl py-2 shadow-lg transition active:scale-95">
+            👇 按下煮飯開關
+          </button>
+          <button id="btn-sim-reset" class="glass-btn rounded-xl py-2 font-semibold text-slate-200">
+            ↺ 重置待機
+          </button>
+        </div>
+        <!-- Speed & Auto -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <div class="flex gap-1">
+            <button data-speed="1" class="speed-btn glass-btn active rounded-lg px-2.5 py-1 text-[11px]">1x</button>
+            <button data-speed="2" class="speed-btn glass-btn rounded-lg px-2.5 py-1 text-[11px]">2x</button>
+            <button data-speed="5" class="speed-btn glass-btn rounded-lg px-2.5 py-1 text-[11px]">5x</button>
+          </div>
+          <button id="btn-focus-bimetal" class="glass-btn rounded-lg px-2.5 py-1 text-[11px] text-amber-300">🔬 觀察雙金屬片</button>
+        </div>
+      </div>
+
+      <!-- 5 Stages Stepper -->
+      <div class="space-y-1.5">
+        <div class="font-bold text-slate-300 px-1">五階段物理流程（點擊可直接跳轉）</div>
+        <button data-stage="1" class="stage-jump-btn w-full text-left glass-btn rounded-xl p-2.5">
+          <div class="font-bold text-sky-300">階段 1：待機準備 (25°C / 0W)</div>
+          <div class="text-[11px] text-slate-300">外鍋加水、內鍋放米與水，開關撥桿位於上方斷路。</div>
+        </button>
+        <button data-stage="2" class="stage-jump-btn w-full text-left glass-btn rounded-xl p-2.5">
+          <div class="font-bold text-rose-300">階段 2：沸騰蒸煮平台 (100°C / 800W)</div>
+          <div class="text-[11px] text-slate-300">水沸騰產生大量蒸汽，藉由「汽化潛熱」均勻加熱內鍋，外鍋底溫被鎖定在 100°C。</div>
+        </button>
+        <button data-stage="3" class="stage-jump-btn w-full text-left glass-btn rounded-xl p-2.5">
+          <div class="font-bold text-orange-300">階段 3：外鍋水燒乾驟升 (100°C→165°C)</div>
+          <div class="text-[11px] text-slate-300">外鍋水完全蒸發後失去水分吸熱，鍋底溫度迅速飆升。</div>
+        </button>
+        <button data-stage="4" class="stage-jump-btn w-full text-left glass-btn rounded-xl p-2.5">
+          <div class="font-bold text-yellow-300">階段 4：雙金屬片彎曲跳脫 (啪！)</div>
+          <div class="text-[11px] text-slate-300">高膨脹與低膨脹合金受熱彎曲變形，頂開連桿彈起開關，切斷 800W 主電源。</div>
+        </button>
+        <button data-stage="5" class="stage-jump-btn w-full text-left glass-btn rounded-xl p-2.5">
+          <div class="font-bold text-emerald-300">階段 5：自動保溫與燜飯 (70°C / 40W)</div>
+          <div class="text-[11px] text-slate-300">切換至 40W 保溫片維持恆溫，建議不開蓋再燜 10～15 分鐘使米飯 Q 彈。</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 3: 使用說明 -->
+    <div id="tab-manual" class="tab-content hidden space-y-3">
+      <div class="bg-slate-800/60 rounded-xl p-3 space-y-1.5">
+        <h3 class="font-bold text-amber-300 text-sm">🍚 煮出 Q 彈白飯黃金五步驟</h3>
+        <ol class="list-decimal list-inside space-y-1 text-slate-200 leading-relaxed">
+          <li><span class="font-semibold text-white">洗米瀝乾：</span>輕柔淘洗 2～3 次，避免過度搓揉流失營養。</li>
+          <li><span class="font-semibold text-white">內鍋黃金比例：</span>新米約「米 1 : 水 1」，舊米「米 1 : 水 1.2」。</li>
+          <li><span class="font-semibold text-white">外鍋加水：</span>標準煮飯外鍋加入 1 杯量米杯水（約 180mL）。</li>
+          <li><span class="font-semibold text-white">按下開關：</span>蓋好內外鍋蓋，按下撥桿至「煮飯」紅燈亮起。</li>
+          <li><span class="font-semibold text-white">跳起燜飯：</span>開關跳起後<span class="text-amber-300 font-bold">切勿馬上開蓋</span>，利用餘溫再燜 10～15 分鐘再翻鬆！</li>
+        </ol>
+      </div>
+
+      <div class="bg-slate-800/60 rounded-xl p-3 space-y-1.5">
+        <h3 class="font-bold text-sky-300 text-sm">💧 外鍋水量與料理時間速查</h3>
+        <table class="w-full text-[11px] text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-700 text-slate-400">
+              <th class="py-1">料理項目</th>
+              <th class="py-1">外鍋水量</th>
+              <th class="py-1">約略時間</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-700/50 text-slate-200">
+            <tr><td class="py-1">加熱便當／包子</td><td>0.5 杯</td><td>約 8～10 分</td></tr>
+            <tr><td class="py-1">滑嫩蒸蛋／蒸魚</td><td>0.8～1 杯</td><td>約 12～15 分</td></tr>
+            <tr><td class="py-1">香 Q 白米飯</td><td>1.0 杯</td><td>約 18～22 分</td></tr>
+            <tr><td class="py-1">燉煮排骨湯／咖哩</td><td>1.5～2 杯</td><td>約 30～40 分</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bg-slate-800/60 rounded-xl p-3 space-y-1.5">
+        <h3 class="font-bold text-emerald-300 text-sm">✨ 檸檬酸除水垢保養法</h3>
+        <p class="text-slate-200 leading-relaxed">
+          外鍋底部因自來水礦物質常產生白色或褐色水垢，影響導熱。只要在外鍋加入約 8 分滿清水與 2 匙食品級檸檬酸（或白醋），按下開關煮沸約 15 分鐘後拔掉插頭靜置 1 小時，倒出後以海綿輕刷即可光亮如新！
+        </p>
+      </div>
+
+      <div class="bg-rose-950/50 border border-rose-500/30 rounded-xl p-3 space-y-1">
+        <h3 class="font-bold text-rose-300 text-sm">⚠️ 五大用電與操作安全守則</h3>
+        <ul class="list-disc list-inside space-y-1 text-rose-100/90 text-[11px]">
+          <li>切忌外鍋未加水直接空燒，易損壞電熱盤與溫控器。</li>
+          <li>嚴禁將電鍋本體（含底座電路）直接浸水或沖洗。</li>
+          <li>使用獨立插座（電鍋約 800W），避免與高功率家電共用延長線。</li>
+          <li>烹煮中蒸汽高溫燙手，掀蓋時請由遠端掀開避開蒸汽。</li>
+          <li>長時間不使用或保溫結束，請拔除電源插頭以策安全。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- TAB 4: 互動人物 -->
+    <div id="tab-characters" class="tab-content hidden space-y-2.5">
+      <p class="text-slate-300 text-[11px]">點擊下方角色或直接點擊 3D 場景中的人物，即可拉近鏡頭聽取專屬教學！</p>
+      <div id="char-list" class="space-y-2">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- TAB 5: 隨堂測驗 -->
+    <div id="tab-quiz" class="tab-content hidden space-y-3">
+      <div class="bg-slate-800/60 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <div class="font-bold text-amber-300">🤖 小智 AI 隨堂測驗</div>
+          <div class="text-[11px] text-slate-400">共 5 題，測試你的電鍋達人指數！</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] text-slate-400">目前得分</div>
+          <div id="quiz-score" class="text-lg font-bold text-emerald-400">0 / 5</div>
+        </div>
+      </div>
+      <div id="quiz-container" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+      <button id="btn-quiz-restart" class="w-full glass-btn rounded-xl py-2 font-bold text-sky-300 hidden">🔄 重新挑戰測驗</button>
+    </div>
+
+  </div>
+</aside>
+</body>
+</html>
